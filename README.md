@@ -1,1 +1,0 @@
-# generali-koeln-marathon-bot
