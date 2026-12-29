@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 
 
 PAGE_URL = "https://generali-koeln-marathon.de/startplatzboerse/"
+DATA_URL = "https://api.raceresult.com/432369/ZKOV3WVRYDVFME3QXBZ12BSB66PMDOXO"
 CALLMEBOT_URL = "https://api.callmebot.com/whatsapp.php"
 STATE_FILE = Path("state_marathon.json")
 DISCIPLINE = "marathon"
@@ -27,12 +28,17 @@ def get_text(cell) -> str:
 
 
 def fetch_offers() -> list[dict[str, str]]:
-    response = requests.get(PAGE_URL, headers=HEADERS, timeout=30)
+    # Die WordPress-Seite lädt die Tabelle separat von RaceResult nach.
+    response = requests.get(DATA_URL, headers=HEADERS, timeout=30)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
     tables = soup.select("table")
     if not tables:
-        raise RuntimeError("Auf der Börsenseite wurde keine Tabelle gefunden.")
+        preview = " ".join(response.text[:200].split())
+        raise RuntimeError(
+            "Die RaceResult-Antwort enthält keine Tabelle. "
+            f"Content-Type={response.headers.get('content-type')!r}; Anfang={preview!r}"
+        )
 
     offers = []
     for table in tables:
